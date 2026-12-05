@@ -55,7 +55,7 @@ def render(client: BackendClient) -> None:
     if not sessions:
         st.info("No detection sessions recorded yet. Run a demonstration batch below or upload a dataset on the Threat Detection page.")
         if st.button("Run Baseline Demonstration Detection (300 Events)", type="primary"):
-            with st.spinner("Running Random Forest + SHAP TreeExplainer + APT correlation..."):
+            with st.spinner("Running ML/DL threat detection, SHAP attributions, and APT correlation..."):
                 res = client.detect_demo(max_rows=300)
                 st.session_state["latest_detection"] = res
                 st.session_state["latest_raw_df"] = load_or_create_demo_dataset().tail(300).reset_index(drop=True)
@@ -92,7 +92,7 @@ def render(client: BackendClient) -> None:
                 margin=dict(t=45, b=10, l=10, r=10),
                 height=310,
             )
-            st.plotly_chart(fig, use_container_width=True)
+            st.plotly_chart(fig, width="stretch")
 
             sev_fig = go.Figure(
                 data=[
@@ -111,7 +111,7 @@ def render(client: BackendClient) -> None:
                 margin=dict(t=40, b=15, l=10, r=10),
                 height=240,
             )
-            st.plotly_chart(sev_fig, use_container_width=True)
+            st.plotly_chart(sev_fig, width="stretch")
         else:
             st.caption("Run a detection session to populate distribution charts.")
 
@@ -167,6 +167,6 @@ def render(client: BackendClient) -> None:
                 for e in flagged[:25]
             ]
         )
-        st.dataframe(table_df, use_container_width=True, hide_index=True)
+        st.dataframe(table_df, width="stretch", hide_index=True)
     else:
         st.caption("No suspicious or malicious events logged in history yet.")

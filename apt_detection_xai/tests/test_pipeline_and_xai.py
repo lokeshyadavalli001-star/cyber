@@ -104,7 +104,13 @@ def test_training_prediction_shap_apt_risk_and_reports(tmp_path: Path) -> None:
     )
     meta = train_res["metadata"]
     assert meta["is_synthetic"] is True
-    assert 0.0 <= meta["evaluation_metrics"]["accuracy"] <= 1.0
+    assert 0.0 <= meta["evaluation_metrics"]["accuracy"] < 1.0
+    assert len(meta["all_models_evaluation"]) >= 20
+    for m in meta["all_models_evaluation"]:
+        assert m["accuracy"] < 1.0
+        assert m["precision_macro"] < 1.0
+        assert m["recall_macro"] < 1.0
+        assert m["f1_macro"] < 1.0
     assert len(meta["global_shap_rankings"]) == len(meta["selected_features"])
     assert len(meta["ablation_results"]) >= 2
     assert meta["cross_validation"]["performed"] is True

@@ -16,7 +16,7 @@ This document provides complete architectural, algorithmic, operational, and exp
 - **Security-centric evaluation, cross-validation, and feature-group ablation** (`src/evaluation.py`)
 - **SQLite audit persistence & FastAPI REST API** (`backend/database.py`, `backend/api.py`, `backend/schemas.py`)
 - **CSV / PDF research report generation** (`src/reporting.py`)
-- **7-page academic Streamlit + Plotly dashboard** (`app/dashboard.py`, `app/pages/*`)
+- **7-page academic Streamlit + Plotly dashboard** (`app/dashboard.py`, `app/views/*`)
 
 > **Scientific Integrity Policy:** External benchmark datasets (DARPA OpTC, LANL, CSE-CIC-IDS2018) are not bundled automatically. When external files are absent in `data/raw/`, the system runs on a clearly labelled **Synthetic APT Demonstration Dataset** (`is_synthetic=True`), and all UI views, JSON metadata, and PDF reports explicitly distinguish demonstration results from real experimental benchmarks.
 
@@ -233,7 +233,7 @@ Tables in `backend/apt_detection.db`:
 
 ---
 
-## 9. Dashboard Pages (`app/pages/`)
+## 9. Dashboard Pages (`app/views/`)
 
 1. **Overview Dashboard (`overview.py`)**: KPI cards, classification/severity charts, active model status, recent suspicious/malicious activity table.
 2. **Threat Detection (`detection.py`)**: Dataset status & acquisition guide, file upload / demo selector, RF hyperparameter training tab, prediction filtering/search, CSV & PDF report downloads.

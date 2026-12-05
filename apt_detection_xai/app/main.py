@@ -13,7 +13,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from backend.database import DatabaseManager
 from src.config import DEFAULT_METADATA_PATH, DEFAULT_RF_MODEL_PATH, ensure_directories
-from src.datasets import load_or_create_demo_dataset
+from src.datasets import generate_synthetic_apt_dataset, load_or_create_demo_dataset
 from src.train import train_pipeline
 
 
@@ -21,7 +21,10 @@ def initialize_system(force_retrain: bool = False) -> None:
     """Ensure directories, SQLite schema, sample demo dataset, and baseline model exist."""
     ensure_directories()
     db = DatabaseManager()
-    load_or_create_demo_dataset()
+    if force_retrain:
+        generate_synthetic_apt_dataset(save_to_sample_dir=True)
+    else:
+        load_or_create_demo_dataset()
 
     if force_retrain or not DEFAULT_RF_MODEL_PATH.exists() or not DEFAULT_METADATA_PATH.exists():
         res = train_pipeline(
@@ -29,6 +32,7 @@ def initialize_system(force_retrain: bool = False) -> None:
             dataset_hint="synthetic_demo",
             run_cv=True,
             run_ablation=True,
+            train_all_models=True,
             save_artifacts=True,
         )
         db.record_experiment(res["metadata"])

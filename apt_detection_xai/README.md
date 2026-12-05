@@ -141,7 +141,7 @@ apt_detection_xai/
 ├── app/
 │   ├── main.py                  # Initialization & baseline training helper
 │   ├── dashboard.py             # Streamlit multi-page entrypoint
-│   ├── pages/                   # 7 academic dashboard pages
+│   ├── views/                   # 7 academic dashboard pages
 │   └── components/              # Dark academic CSS & FastAPI/in-process client
 ├── backend/
 │   ├── api.py                   # FastAPI REST endpoints

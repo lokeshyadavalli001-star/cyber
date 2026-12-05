@@ -15,7 +15,7 @@ import streamlit as st
 
 from app.components.service_client import BackendClient
 from app.components.styling import inject_academic_css
-from app.pages import (
+from app.views import (
     apt_analysis,
     detection,
     explainability,
@@ -26,7 +26,7 @@ from app.pages import (
 )
 
 st.set_page_config(
-    page_title="APT Detection XAI | Random Forest & SHAP",
+    page_title="APT Detection XAI | Random Forest, SHAP & LIME",
     page_icon="🛡️",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -50,7 +50,7 @@ def main() -> None:
 
     with st.sidebar:
         st.markdown("### APT Detection XAI")
-        st.caption("Random Forest + SHAP TreeExplainer")
+        st.caption("Explainable ML & DL Threat Analysis")
         st.markdown("---")
 
         selection = st.radio(
@@ -59,20 +59,6 @@ def main() -> None:
             key="nav_page",
             label_visibility="collapsed",
         )
-
-        st.markdown("---")
-        try:
-            health = client.get_health()
-            api_online = client._api_reachable()
-            mode_label = "FastAPI REST (Live)" if api_online else "In-Process Backend"
-            st.caption(f"Backend: `{mode_label}`")
-            st.caption(f"Model Ready: `{health.get('model_loaded', False)}`")
-            st.caption(f"Features: `{health.get('selected_features_count', 0)}`")
-        except Exception as exc:
-            st.warning(f"Backend status unavailable: {exc}")
-
-        st.markdown("---")
-        st.caption("Postgraduate Cybersecurity Research Workbench")
 
     page_module = PAGES[selection]
     page_module.render(client)

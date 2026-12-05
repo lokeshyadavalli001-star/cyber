@@ -20,6 +20,9 @@ class TrainRequest(BaseModel):
     random_state: int = Field(default=42)
     run_cv: bool = Field(default=True)
     run_ablation: bool = Field(default=True)
+    train_all_models: bool = Field(default=True)
+    regenerate_synthetic: bool = Field(default=False)
+    n_samples: int = Field(default=2400, ge=300, le=10000)
 
 
 class DemoDetectRequest(BaseModel):
@@ -37,3 +40,17 @@ class HealthResponse(BaseModel):
     model_loaded: bool
     database_path: str
     selected_features_count: int
+
+
+class BenchmarkRunRequest(BaseModel):
+    attack_key: str = Field(default="portmap")
+    model_keys: Optional[List[str]] = Field(default=None)
+    lime_num_samples: int = Field(default=300, ge=50, le=5000)
+
+
+class BenchmarkExplainRequest(BaseModel):
+    attack_key: str = Field(default="portmap")
+    model_key: str = Field(default="xgboost")
+    feature_subset_label: str = Field(default="Top 10")
+    sample_offset: int = Field(default=0, ge=0, le=500)
+    lime_num_samples: int = Field(default=1500, ge=100, le=5000)

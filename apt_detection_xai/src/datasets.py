@@ -654,6 +654,31 @@ def generate_synthetic_apt_dataset(
     full_df = full_df.sort_values("timestamp").reset_index(drop=True)
     full_df.insert(0, "event_id", [f"EVT-{i+1:06d}" for i in range(len(full_df))])
 
+    # Add realistic telemetry noise and guaranteed per-class borderline overlap (~2.5% Benign, ~4.5% Suspicious/Malicious)
+    for col in (
+        "bytes_sent",
+        "bytes_received",
+        "connection_duration_sec",
+        "connection_frequency_per_min",
+        "dns_query_entropy",
+        "file_access_frequency",
+        "inter_event_interval_sec",
+    ):
+        jitter = rng.normal(1.0, 0.12, size=len(full_df))
+        full_df[col] = np.clip(full_df[col].values * jitter, 0.01, None)
+
+    for cls_name, frac in (("Benign", 0.025), ("Suspicious", 0.045), ("Malicious", 0.045)):
+        cls_indices = np.where(full_df["label"].values == cls_name)[0]
+        n_flip = max(1, int(round(frac * len(cls_indices))))
+        chosen = rng.choice(cls_indices, size=min(n_flip, len(cls_indices)), replace=False)
+        for idx in chosen:
+            if cls_name == "Benign":
+                full_df.at[idx, "label"] = "Suspicious"
+            elif cls_name == "Suspicious":
+                full_df.at[idx, "label"] = str(rng.choice(["Benign", "Malicious"]))
+            else:
+                full_df.at[idx, "label"] = "Suspicious"
+
     # Inject small realistic missingness (~1.5% on a few numeric columns) & a couple duplicates to test cleaning
     for col in ("dns_query_entropy", "connection_duration_sec", "inter_event_interval_sec"):
         mask = rng.random(len(full_df)) < 0.015

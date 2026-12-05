@@ -17,7 +17,7 @@ cyber/
     │   ├── main.py                  # Workspace, DB & baseline model initializer
     │   ├── dashboard.py             # Navigation shell & backend health sidebar
     │   ├── components/              # Custom CSS styling & FastAPI/in-process client
-    │   └── pages/                   # Overview, Detection, SHAP, APT Analysis, Performance, History, Research
+    │   └── views/                   # Overview, Detection, SHAP, APT Analysis, Performance, History, Research
     ├── backend/                     # FastAPI REST API, Pydantic schemas & SQLite audit DB
     │   ├── api.py                   # REST endpoints (/health, /train, /detect/*, /explain/local, /history/*, /reports/*)
     │   ├── database.py              # SQLite persistence for datasets, sessions, events & experiments

@@ -9,7 +9,13 @@ import httpx
 import pandas as pd
 
 from backend import api as backend_api
-from backend.schemas import DemoDetectRequest, LocalExplainRequest, TrainRequest
+from backend.schemas import (
+    BenchmarkExplainRequest,
+    BenchmarkRunRequest,
+    DemoDetectRequest,
+    LocalExplainRequest,
+    TrainRequest,
+)
 from src.datasets import load_structured_file
 from src.predict import ThreatDetectionPipeline
 from src.preprocessing import PreprocessingConfig
@@ -50,9 +56,13 @@ class BackendClient:
 
     def train_model(self, params: Dict[str, Any]) -> Dict[str, Any]:
         if self._api_reachable():
-            resp = httpx.post(f"{self.base_url}/train", json=params, timeout=180.0)
-            resp.raise_for_status()
-            return resp.json()
+            resp = httpx.post(f"{self.base_url}/train", json=params, timeout=360.0)
+            if resp.status_code == 200:
+                payload = resp.json()
+                if payload.get("metadata", {}).get("all_models_evaluation"):
+                    return payload
+            elif resp.status_code != 404:
+                resp.raise_for_status()
         req = TrainRequest(**params)
         return backend_api.train_model(req)
 
@@ -77,9 +87,13 @@ class BackendClient:
                 data["max_depth"] = str(max_depth)
             if dataset_hint:
                 data["dataset_hint"] = dataset_hint
-            resp = httpx.post(f"{self.base_url}/train/upload", files=files, data=data, timeout=180.0)
-            resp.raise_for_status()
-            return resp.json()
+            resp = httpx.post(f"{self.base_url}/train/upload", files=files, data=data, timeout=360.0)
+            if resp.status_code == 200:
+                payload = resp.json()
+                if payload.get("metadata", {}).get("all_models_evaluation"):
+                    return payload
+            elif resp.status_code != 404:
+                resp.raise_for_status()
 
         df = load_structured_file(file_bytes, filename=filename)
         rf_cfg = RandomForestConfig(n_estimators=n_estimators, max_depth=max_depth)
@@ -205,3 +219,91 @@ class BackendClient:
             resp.raise_for_status()
             return resp.content
         return backend_api.download_session_pdf(session_id).body
+
+    def get_benchmark_catalog(self) -> Dict[str, Any]:
+        if self._api_reachable():
+            try:
+                resp = httpx.get(f"{self.base_url}/benchmark/catalog", timeout=15.0)
+                if resp.status_code == 200:
+                    return resp.json()
+                if resp.status_code != 404:
+                    resp.raise_for_status()
+            except httpx.HTTPError as exc:
+                if getattr(getattr(exc, "response", None), "status_code", None) != 404:
+                    raise
+        return backend_api.benchmark_catalog()
+
+    def get_benchmark_results(self, attack_key: str) -> Dict[str, Any]:
+        if self._api_reachable():
+            resp = httpx.get(f"{self.base_url}/benchmark/{attack_key}", timeout=300.0)
+            if resp.status_code == 200:
+                return resp.json()
+            if resp.status_code != 404:
+                resp.raise_for_status()
+        return backend_api.get_benchmark_results(attack_key)
+
+    def run_benchmark(
+        self,
+        attack_key: str,
+        model_keys: Optional[List[str]] = None,
+        lime_num_samples: int = 300,
+    ) -> Dict[str, Any]:
+        payload = {
+            "attack_key": attack_key,
+            "model_keys": model_keys,
+            "lime_num_samples": lime_num_samples,
+        }
+        if self._api_reachable():
+            resp = httpx.post(f"{self.base_url}/benchmark/run", json=payload, timeout=360.0)
+            if resp.status_code == 200:
+                return resp.json()
+            if resp.status_code != 404:
+                resp.raise_for_status()
+        return backend_api.post_run_benchmark(BenchmarkRunRequest(**payload))
+
+    def upload_benchmark(
+        self,
+        attack_key: str,
+        file_bytes: bytes,
+        filename: str,
+        lime_num_samples: int = 300,
+    ) -> Dict[str, Any]:
+        if self._api_reachable():
+            files = {"file": (filename, file_bytes)}
+            data = {"attack_key": attack_key, "lime_num_samples": str(lime_num_samples)}
+            resp = httpx.post(f"{self.base_url}/benchmark/upload", files=files, data=data, timeout=360.0)
+            if resp.status_code == 200:
+                return resp.json()
+            if resp.status_code != 404:
+                resp.raise_for_status()
+        from src.xai_benchmark import run_attack_benchmark
+        return run_attack_benchmark(
+            attack_key=attack_key,
+            lime_num_samples=lime_num_samples,
+            uploaded_bytes=file_bytes,
+            uploaded_filename=filename,
+            save_cache=False,
+        )
+
+    def explain_benchmark_local(
+        self,
+        attack_key: str,
+        model_key: str,
+        feature_subset_label: str = "Top 10",
+        sample_offset: int = 0,
+        lime_num_samples: int = 1500,
+    ) -> Dict[str, Any]:
+        payload = {
+            "attack_key": attack_key,
+            "model_key": model_key,
+            "feature_subset_label": feature_subset_label,
+            "sample_offset": sample_offset,
+            "lime_num_samples": lime_num_samples,
+        }
+        if self._api_reachable():
+            resp = httpx.post(f"{self.base_url}/benchmark/explain_local", json=payload, timeout=120.0)
+            if resp.status_code == 200:
+                return resp.json()
+            if resp.status_code != 404:
+                resp.raise_for_status()
+        return backend_api.post_benchmark_explain_local(BenchmarkExplainRequest(**payload))

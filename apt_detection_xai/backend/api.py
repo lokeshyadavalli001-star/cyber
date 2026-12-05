@@ -19,6 +19,7 @@ from src.config import (
 from src.datasets import (
     SUPPORTED_DATASETS,
     check_available_raw_datasets,
+    generate_synthetic_apt_dataset,
     load_or_create_demo_dataset,
     load_structured_file,
 )
@@ -27,8 +28,23 @@ from src.preprocessing import PreprocessingConfig
 from src.reporting import generate_csv_report, generate_pdf_report
 from src.train import train_pipeline
 
+from src.benchmark_datasets import BENCHMARK_ATTACK_SPECS, check_benchmark_raw_files
+from src.model_zoo import MODEL_SPECS
+from src.xai_benchmark import (
+    explain_model_instance_live,
+    load_cached_benchmark,
+    run_attack_benchmark,
+)
+
 from .database import DatabaseManager
-from .schemas import DemoDetectRequest, HealthResponse, LocalExplainRequest, TrainRequest
+from .schemas import (
+    BenchmarkExplainRequest,
+    BenchmarkRunRequest,
+    DemoDetectRequest,
+    HealthResponse,
+    LocalExplainRequest,
+    TrainRequest,
+)
 
 ensure_directories()
 
@@ -93,7 +109,14 @@ def model_status() -> Dict[str, Any]:
 def train_model(req: TrainRequest) -> Dict[str, Any]:
     raw_status = check_available_raw_datasets()
     if req.dataset_choice == "synthetic_demo":
-        df = load_or_create_demo_dataset()
+        if req.regenerate_synthetic:
+            df = generate_synthetic_apt_dataset(
+                n_samples=req.n_samples,
+                random_state=req.random_state,
+                save_to_sample_dir=True,
+            )
+        else:
+            df = load_or_create_demo_dataset()
         dataset_name = "Synthetic APT Demonstration Dataset"
         hint = "synthetic_demo"
     elif req.dataset_choice in raw_status and raw_status[req.dataset_choice]["available"]:
@@ -129,6 +152,7 @@ def train_model(req: TrainRequest) -> Dict[str, Any]:
         prep_config=prep_cfg,
         run_cv=req.run_cv,
         run_ablation=req.run_ablation,
+        train_all_models=req.train_all_models,
         save_artifacts=True,
     )
     exp_id = db.record_experiment(res["metadata"])
@@ -305,3 +329,96 @@ def download_session_pdf(session_id: str) -> Response:
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="apt_research_report_{session_id}.pdf"'},
     )
+
+
+@app.get("/benchmark/catalog")
+def benchmark_catalog() -> Dict[str, Any]:
+    attacks = []
+    for key, spec in BENCHMARK_ATTACK_SPECS.items():
+        cached = load_cached_benchmark(key)
+        raw_path = check_benchmark_raw_files(key)
+        attacks.append(
+            {
+                "key": spec.key,
+                "attack_name": spec.attack_name,
+                "dataset_family": spec.dataset_family,
+                "category": spec.category,
+                "feature_count": spec.feature_count_after_prep,
+                "supports_feature_reduction": spec.supports_feature_reduction,
+                "description": spec.description,
+                "source_url": spec.source_url,
+                "raw_available": raw_path is not None,
+                "cached_available": cached is not None,
+            }
+        )
+    models = [
+        {
+            "key": m.key,
+            "display_name": m.display_name,
+            "family": m.family,
+            "category": m.category,
+            "supports_treeshap": m.supports_treeshap,
+            "description": m.description,
+        }
+        for m in MODEL_SPECS
+    ]
+    return {"attacks": attacks, "models": models}
+
+
+@app.get("/benchmark/{attack_key}")
+def get_benchmark_results(attack_key: str) -> Dict[str, Any]:
+    if attack_key not in BENCHMARK_ATTACK_SPECS:
+        raise HTTPException(status_code=404, detail=f"Unknown attack key: {attack_key}")
+    cached = load_cached_benchmark(attack_key)
+    if cached is not None:
+        return cached
+    return run_attack_benchmark(attack_key=attack_key, save_cache=True)
+
+
+@app.post("/benchmark/run")
+def post_run_benchmark(req: BenchmarkRunRequest) -> Dict[str, Any]:
+    if req.attack_key not in BENCHMARK_ATTACK_SPECS:
+        raise HTTPException(status_code=400, detail=f"Unknown attack key: {req.attack_key}")
+    return run_attack_benchmark(
+        attack_key=req.attack_key,
+        model_keys=req.model_keys,
+        lime_num_samples=req.lime_num_samples,
+        save_cache=(req.model_keys is None),
+    )
+
+
+@app.post("/benchmark/upload")
+async def post_upload_benchmark(
+    attack_key: str = Form(default="portmap"),
+    file: UploadFile = File(...),
+    lime_num_samples: int = Form(default=300),
+) -> Dict[str, Any]:
+    if attack_key not in BENCHMARK_ATTACK_SPECS:
+        raise HTTPException(status_code=400, detail=f"Unknown attack key: {attack_key}")
+    raw_bytes = await file.read()
+    try:
+        return run_attack_benchmark(
+            attack_key=attack_key,
+            lime_num_samples=lime_num_samples,
+            uploaded_bytes=raw_bytes,
+            uploaded_filename=file.filename,
+            save_cache=False,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/benchmark/explain_local")
+def post_benchmark_explain_local(req: BenchmarkExplainRequest) -> Dict[str, Any]:
+    if req.attack_key not in BENCHMARK_ATTACK_SPECS:
+        raise HTTPException(status_code=400, detail=f"Unknown attack key: {req.attack_key}")
+    try:
+        return explain_model_instance_live(
+            attack_key=req.attack_key,
+            model_key=req.model_key,
+            feature_subset_label=req.feature_subset_label,
+            sample_offset=req.sample_offset,
+            lime_num_samples=req.lime_num_samples,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Local explanation failed: {exc}") from exc
