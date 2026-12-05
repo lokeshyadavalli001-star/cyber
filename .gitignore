@@ -1,0 +1,29 @@
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments & secrets
+.venv/
+venv/
+env/
+.env
+.env.*
+
+# OS / IDE artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Large external datasets (user-supplied in data/raw/)
+apt_detection_xai/data/raw/*
+!apt_detection_xai/data/raw/.gitkeep
+apt_detection_xai/data/processed/*
+!apt_detection_xai/data/processed/.gitkeep
+
+# Logs & temporary exports
+*.log
