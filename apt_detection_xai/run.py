@@ -31,7 +31,7 @@ def wait_for_api(url: str, timeout_sec: float = 25.0) -> bool:
 
 
 def main() -> None:
-    print("[1/3] Initializing workspace, SQLite database, and baseline Random Forest + SHAP model...")
+    print("[1/3] Initializing workspace, SQLite database, and baseline ML + DL models...")
     initialize_system(force_retrain=False)
 
     api_host = os.environ.get("APT_API_HOST", "127.0.0.1")

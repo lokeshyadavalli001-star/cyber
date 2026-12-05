@@ -31,7 +31,7 @@ def render(client: BackendClient) -> None:
 
     mode_tab_detect, mode_tab_train = st.tabs([
         "Run Threat Detection",
-        "Generate Synthetic Data & Train All 26 ML+DL Models",
+        "Dataset Generation & Multi-Model Training (26 ML + DL)",
     ])
 
     with mode_tab_detect:
@@ -107,6 +107,14 @@ def render(client: BackendClient) -> None:
             )
         with b2:
             train_selected = st.button("Train All 26 ML + DL Models on Selected / Uploaded Dataset")
+
+        synth_preview_df = load_or_create_demo_dataset()
+        st.download_button(
+            label="Download Active Synthetic Demonstration Dataset (CSV)",
+            data=synth_preview_df.to_csv(index=False).encode("utf-8"),
+            file_name="synthetic_apt_demo.csv",
+            mime="text/csv",
+        )
 
         if gen_and_train or train_selected:
             with st.spinner("Training all 26 ML + DL models, running cross-validation, ablation study, SHAP, and LIME..."):
