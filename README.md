@@ -55,3 +55,6 @@ python run.py
 - **Run Test Suite:** `python -m pytest -v` (all 6 unit/integration tests verified passing)
 
 See [apt_detection_xai/README.md](apt_detection_xai/README.md) and [apt_detection_xai/docs/DOCUMENTATION.md](apt_detection_xai/docs/DOCUMENTATION.md) for detailed architecture, mathematical methodology, dataset acquisition instructions, and experimental limitations.
+
+## Collaborators
+* **Vidushi Tiwari** (@Minion727)

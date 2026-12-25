@@ -227,3 +227,8 @@ All reported metrics, confusion matrices, ROC/PR curves, cross-validation scores
 5. FiveDirections / DARPA. Operationally Transparent Cyber (OpTC) Dataset. `https://github.com/FiveDirections/OpTC-data`
 6. Kent, A. D. (2015). Comprehensive, Multi-Source Cyber-Security Events. Los Alamos National Laboratory. `https://csr.lanl.gov/data/cyber1/`
 7. Sharafaldin, I., Lashkari, A. H., & Ghorbani, A. A. (2018). Toward Generating a New Intrusion Detection Dataset and Intrusion Traffic Characterization (CSE-CIC-IDS2018). *ICISSP*. `https://www.unb.ca/cic/datasets/ids-2018.html`
+
+---
+
+## Collaborators
+* **Vidushi Tiwari** (@Minion727)
