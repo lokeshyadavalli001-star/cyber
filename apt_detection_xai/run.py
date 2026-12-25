@@ -8,6 +8,7 @@ import sys
 import time
 from pathlib import Path
 
+os.environ.setdefault("NUMBA_DISABLE_JIT", "1")
 import httpx
 
 PROJECT_ROOT = Path(__file__).resolve().parent

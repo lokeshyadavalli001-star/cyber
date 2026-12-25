@@ -27,3 +27,4 @@ apt_detection_xai/data/processed/*
 
 # Logs & temporary exports
 *.log
+catboost_info/
