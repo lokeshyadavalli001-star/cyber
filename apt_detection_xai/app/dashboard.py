@@ -15,6 +15,7 @@ import streamlit as st
 
 from app.components.service_client import BackendClient
 from app.components.styling import inject_academic_css
+from app.main import initialize_system
 from app.views import (
     apt_analysis,
     detection,
@@ -24,15 +25,6 @@ from app.views import (
     performance,
     research,
 )
-
-st.set_page_config(
-    page_title="APT Detection XAI | Random Forest, SHAP & LIME",
-    page_icon="🛡️",
-    layout="wide",
-    initial_sidebar_state="expanded",
-)
-
-inject_academic_css()
 
 PAGES = {
     "1. Overview Dashboard": overview,
@@ -45,7 +37,24 @@ PAGES = {
 }
 
 
+def configure_page() -> None:
+    st.set_page_config(
+        page_title="APT Detection XAI | Multi-Model ML, DL, SHAP & LIME",
+        page_icon="🛡️",
+        layout="wide",
+        initial_sidebar_state="expanded",
+    )
+
+
+@st.cache_resource(show_spinner="Initializing ML/DL models and SQLite database...")
+def _ensure_system_initialized() -> bool:
+    initialize_system(force_retrain=False)
+    return True
+
+
 def main() -> None:
+    inject_academic_css()
+    _ensure_system_initialized()
     client = BackendClient()
 
     with st.sidebar:
@@ -65,4 +74,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    configure_page()
     main()
