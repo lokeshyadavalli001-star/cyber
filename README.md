@@ -2,7 +2,7 @@
 
 This repository hosts [`apt_detection_xai/`](apt_detection_xai/), a modular postgraduate cybersecurity and machine learning research workbench for **Advanced Persistent Threat (APT) detection using Random Forest and SHAP (`TreeExplainer`)**.
 
-## Repository Structure
+## Repository Structure:
 
 ```text
 cyber/
