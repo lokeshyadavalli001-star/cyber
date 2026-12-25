@@ -57,4 +57,4 @@ python run.py
 See [apt_detection_xai/README.md](apt_detection_xai/README.md) and [apt_detection_xai/docs/DOCUMENTATION.md](apt_detection_xai/docs/DOCUMENTATION.md) for detailed architecture, mathematical methodology, dataset acquisition instructions, and experimental limitations.
 
 ## Collaborators
-* **Vidushi Tiwari** (@Minion727)
+* **Vidushi Tiwari** ([@Minion727](https://github.com))
