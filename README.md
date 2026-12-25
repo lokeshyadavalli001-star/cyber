@@ -41,7 +41,8 @@ cyber/
     └── tests/                       # Pytest unit and FastAPI end-to-end integration tests
 ```
 
-## Quick Start
+## Quick Start:
+
 
 ```bash
 cd apt_detection_xai
